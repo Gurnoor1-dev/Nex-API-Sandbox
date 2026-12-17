@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {Activity,ArrowLeft,ArrowRight,CalendarDays,Check,ChevronDown,Clock3,ExternalLink,KeyRound,LoaderCircle,LogOut,MapPin,Radio,RefreshCw,ShieldCheck,Wifi} from "lucide-react";
+import {Activity,ArrowLeft,ArrowRight,CalendarDays,Check,Clock3,ExternalLink,KeyRound,LoaderCircle,LogOut,MapPin,Radio,RefreshCw,ShieldCheck,Wifi} from "lucide-react";
 
 const API=(process.env.NEXT_PUBLIC_NEX_API_BASE||"https://nex.veyro-group.com").replace(/\/$/,"");
 const CLIENT_ID=process.env.NEXT_PUBLIC_NEX_CLIENT_ID||"";
@@ -23,7 +23,7 @@ function monthGrid(month:Date){const first=monthStart(month),offset=(first.getDa
 export default function Sandbox(){
  const [mode,setMode]=useState<Mode>("events"),[token,setToken]=useState(""),[connected,setConnected]=useState(false),[month,setMonth]=useState(()=>new Date()),[selected,setSelected]=useState(()=>dateKey(new Date()));
  const [events,setEvents]=useState<EventRow[]>([]),[schedule,setSchedule]=useState<Record<string,AtcRow>>({}),[selectedEvents,setSelectedEvents]=useState<EventRow[]>([]),[selectedAtc,setSelectedAtc]=useState<AtcRow|null>(null);
- const [loading,setLoading]=useState(false),[detailLoading,setDetailLoading]=useState(false),[error,setError]=useState(""),[lastUpdated,setLastUpdated]=useState(""),[remaining,setRemaining]=useState<string|null>(null),[dark,setDark]=useState(false);
+ const [refreshCounter,setRefreshCounter]=useState(0);\n const [loading,setLoading]=useState(false),[detailLoading,setDetailLoading]=useState(false),[error,setError]=useState(""),[lastUpdated,setLastUpdated]=useState(""),[remaining,setRemaining]=useState<string|null>(null),[dark,setDark]=useState(false);
  const grid=useMemo(()=>monthGrid(month),[month]),selectedDate=useMemo(()=>dayStart(selected),[selected]);
  const connect=useCallback(async()=>{
   if(!CLIENT_ID){setError("Sandbox client is not configured yet. Add NEXT_PUBLIC_NEX_CLIENT_ID after registering the public NEX Sandbox client.");return;}
