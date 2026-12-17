@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useMemo,useState} from "react";
-import {Activity,ArrowDown,ArrowLeft,ArrowRight,CalendarDays,Check,ChevronDown,Clock3,ExternalLink,KeyRound,LoaderCircle,LogOut,MapPin,Radio,RefreshCw,ShieldCheck,Wifi} from "lucide-react";
+import {Activity,ArrowLeft,ArrowRight,CalendarDays,Check,ChevronDown,Clock3,ExternalLink,KeyRound,LoaderCircle,LogOut,MapPin,Radio,RefreshCw,ShieldCheck,Wifi} from "lucide-react";
 
 const API=(process.env.NEXT_PUBLIC_NEX_API_BASE||"https://nex.veyro-group.com").replace(/\/$/,"");
 const CLIENT_ID=process.env.NEXT_PUBLIC_NEX_CLIENT_ID||"";
@@ -40,7 +40,7 @@ export default function Sandbox(){
   }catch{setError("Your browser could not start the secure PKCE authorization flow.");}
  },[]);
  const disconnect=()=>{sessionStorage.removeItem("nex_sandbox_token");sessionStorage.removeItem("nex_sandbox_expires");setToken("");setConnected(false);setEvents([]);setSchedule({});setSelectedEvents([]);setSelectedAtc(null);setRemaining(null);setError("");};
- const request=useCallback(async<T,>(path:string):Promise<T>=>{
+ const request=useCallback(async <T,>(path:string):Promise<T>=>{
   const response=await fetch(API+path,{headers:{Authorization:"Bearer "+token,Accept:"application/json"},cache:"no-store"});
   const limit=response.headers.get("X-RateLimit-Remaining");if(limit!==null)setRemaining(limit);
   const data=await response.json();
