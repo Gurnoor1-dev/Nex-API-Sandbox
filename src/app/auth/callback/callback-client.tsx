@@ -8,7 +8,8 @@ export default function AuthCallbackClient(){
  useEffect(()=>{
   let active=true;
   async function finish(){
-   const params=new URLSearchParams(window.location.search);\n   const code=params.get("code"),state=params.get("state"),savedState=sessionStorage.getItem("nex_oauth_state"),verifier=sessionStorage.getItem("nex_oauth_verifier"),clientId=process.env.NEXT_PUBLIC_NEX_CLIENT_ID;
+   const params=new URLSearchParams(window.location.search);
+   const code=params.get("code"),state=params.get("state"),savedState=sessionStorage.getItem("nex_oauth_state"),verifier=sessionStorage.getItem("nex_oauth_verifier"),clientId=process.env.NEXT_PUBLIC_NEX_CLIENT_ID;
    if(!code||!state||!savedState||state!==savedState||!verifier||!clientId){setMessage("This authorization response is incomplete. Return to the sandbox and connect again.");return;}
    try{
     const redirectUri=window.location.origin+"/auth/callback";
