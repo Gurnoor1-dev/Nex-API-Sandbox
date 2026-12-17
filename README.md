@@ -17,10 +17,10 @@ The Vercel project already has `NEXT_PUBLIC_NEX_CLIENT_ID` and `NEXT_PUBLIC_NEX_
 
 ## Local development
 
-For local OAuth testing, register a separate public PKCE client in the NEX developer dashboard:
+For local OAuth testing, expose the local app through an HTTPS tunnel and register a separate public PKCE client in the NEX developer dashboard:
 
-- Website URL: `http://localhost:3000` (the dashboard requires HTTPS for registered websites; use an HTTPS local tunnel if necessary)
-- Redirect URI: `http://localhost:3000/auth/callback`
+- Website URL: your HTTPS tunnel origin
+- Redirect URI: your HTTPS tunnel origin followed by `/auth/callback`
 - Scopes: `events`, `atc-schedule`
 
 Then set:
