@@ -39,14 +39,14 @@ export default function Sandbox(){
    window.location.assign(url.toString());
   }catch{setError("Your browser could not start the secure PKCE authorization flow.");}
  },[]);
- const disconnect=()=>{sessionStorage.removeItem("nex_sandbox_token");sessionStorage.removeItem("nex_sandbox_expires");setToken("");setConnected(false);setEvents([]);setSchedule({});setSelectedEvents([]);setSelectedAtc(null);setRemaining(null);setError("");};
+ const disconnect=useCallback(()=>{sessionStorage.removeItem("nex_sandbox_token");sessionStorage.removeItem("nex_sandbox_expires");setToken("");setConnected(false);setEvents([]);setSchedule({});setSelectedEvents([]);setSelectedAtc(null);setRemaining(null);setError("");},[]);
  const request=useCallback(async <T,>(path:string):Promise<T>=>{
   const response=await fetch(API+path,{headers:{Authorization:"Bearer "+token,Accept:"application/json"},cache:"no-store"});
   const limit=response.headers.get("X-RateLimit-Remaining");if(limit!==null)setRemaining(limit);
   const data=await response.json();
   if(!response.ok){if(response.status===401){disconnect();throw new Error("Your NEX access token expired. Connect again to continue.");}throw new Error(data.error||"NEX request failed ("+response.status+").");}
   setLastUpdated(new Date().toLocaleTimeString());return data as T;
- },[token]);
+ },[token,disconnect]);
  useEffect(()=>{const root=document.documentElement;setDark(root.dataset.theme==="dark"||root.classList.contains("dark"));const saved=sessionStorage.getItem("nex_sandbox_token"),expires=Number(sessionStorage.getItem("nex_sandbox_expires")||0);if(saved&&expires>Date.now()){setToken(saved);setConnected(true)}else if(saved)disconnect();},[]);
  useEffect(()=>{if(!token)return;let live=true;const first=dateKey(monthStart(month)),last=dateKey(monthEnd(month));setLoading(true);setError("");
   const path=mode==="events"?"/v1/events?Timeline="+first+"/"+last:"/v1/atc-schedule?Timeline="+first+"/"+last;
@@ -57,9 +57,9 @@ export default function Sandbox(){
   const path=mode==="events"?"/v1/events?Date="+selected:"/v1/atc-schedule?Timeline="+selected+"/"+selected;
   request<EventResponse&AtcResponse>(path).then(data=>{if(!live)return;if(mode==="events")setSelectedEvents(data.Events||[]);else setSelectedAtc(data.AtcSchedule?.[selected]||null);}).catch(e=>{if(live)setError(e instanceof Error?e.message:"Unable to load selected date.");}).finally(()=>{if(live)setDetailLoading(false)});
   return()=>{live=false};
- },[token,mode,selected,request]);
+ },[token,mode,selected,request,refreshCounter]);
  function chooseMode(next:Mode){setMode(next);setError("");}
- function changeMonth(amount:number){setMonth(current=>new Date(current.getFullYear(),current.getMonth()+amount,1));}
+ function changeMonth(amount:number){const next=new Date(month.getFullYear(),month.getMonth()+amount,1);setMonth(next);setSelected(dateKey(next));}
  function hasEvent(day:Date){const key=dateKey(day),start=dayStart(key),end=endDate(key);return events.some(e=>new Date(e.EventStartTime)<=end&&new Date(e.EventEndTime)>=start);}
  function hasAtc(day:Date){return !!schedule[dateKey(day)];}
  function toggleTheme(){const next=!dark;setDark(next);document.documentElement.classList.toggle("dark",next);document.documentElement.dataset.theme=next?"dark":"light";localStorage.setItem("veyro-theme",next?"dark":"light");}
@@ -73,12 +73,12 @@ export default function Sandbox(){
     <div className="explorer-toolbar"><div className="tabs"><button className={mode==="events"?"active":""} onClick={()=>chooseMode("events")}><CalendarDays size={16}/> Events</button><button className={mode==="atc"?"active":""} onClick={()=>chooseMode("atc")}><Radio size={16}/> ATC schedule</button></div><div className="api-state"><span className="status-dot"/><span>Live connection</span>{remaining!==null&&<span className="quota">{remaining} requests left</span>}</div></div>
     <div className="calendar-layout"><section className="calendar-card"><div className="calendar-top"><div><div className="eyebrow">{mode==="events"?"COMMUNITY EVENTS":"IFATC DAILY COVERAGE"}</div><h3>{monthNames[month.getMonth()]} <span>{month.getFullYear()}</span></h3></div><div className="month-actions"><button className="icon-button" onClick={()=>changeMonth(-1)} aria-label="Previous month"><ArrowLeft size={17}/></button><button className="icon-button" onClick={()=>changeMonth(1)} aria-label="Next month"><ArrowRight size={17}/></button></div></div>
      <div className="weekdays">{["MON","TUE","WED","THU","FRI","SAT","SUN"].map(d=><span key={d}>{d}</span>)}</div>
-     <div className="calendar-grid">{grid.map((day,i)=>{const key=dateKey(day),outside=day.getMonth()!==month.getMonth(),active=key===selected,marked=mode==="events"?hasEvent(day):hasAtc(day);return <button key={key} className={"day-cell"+(outside?" outside":"")+(active?" selected":"")+(marked?" has-data":"")} onClick={()=>setSelected(key)} aria-label={key+(marked?", has "+(mode==="events"?"events":"ATC schedule"):"")}><span>{day.getDate()}</span>{marked&&<i/>}</button>})}</div>
+     <div className="calendar-grid">{grid.map((day,i)=>{const key=dateKey(day),outside=day.getMonth()!==month.getMonth(),active=key===selected,marked=mode==="events"?hasEvent(day):hasAtc(day);return <button key={key} className={"day-cell"+(outside?" outside":"")+(active?" selected":"")+(marked?" has-data":"")} onClick={()=>{setSelected(key);if(outside)setMonth(new Date(day.getFullYear(),day.getMonth(),1));}} aria-label={key+(marked?", has "+(mode==="events"?"events":"ATC schedule"):"")}><span>{day.getDate()}</span>{marked&&<i/>}</button>})}</div>
      <div className="calendar-legend"><span><i className="legend-mark"/> {mode==="events"?"Event scheduled":"ATC coverage"}</span><span><i className="legend-selected"/> Selected day</span><span className="sync-label">{loading?<LoaderCircle className="spin" size={13}/>:<Wifi size={13}/>} {loading?"Refreshing":"Synced from API"}</span></div>
     </section>
     <aside className="detail-card"><div className="detail-head"><div><div className="eyebrow">SELECTED DATE</div><h3>{selectedDate.toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})}</h3></div><span className="date-chip">{selected}</span></div>
      {detailLoading?<div className="detail-loading"><LoaderCircle className="spin" size={19}/> Requesting live data…</div>:mode==="events"?<div className="detail-content">{currentEvents.length?currentEvents.map((event,i)=><article className="event-item" key={event.EventID||i}><div className="event-time"><Clock3 size={14}/>{prettyTime(event.EventStartTime)} – {prettyTime(event.EventEndTime)}</div><h4>{event.EventName}</h4>{event.EventDescription&&<p>{event.EventDescription}</p>}{event.EventIfcLink&&<a href={event.EventIfcLink} target="_blank" rel="noreferrer">Open community post <ExternalLink size={13}/></a>}</article>):<div className="empty-state"><CalendarDays size={22}/><strong>No events on this date</strong><span>The live API returned an empty event list.</span></div>}</div>:<div className="detail-content">{selectedAtc?<><div className="airport-pair"><div><span>DEPARTURE</span><strong>{selectedAtc.Departure||"—"}</strong></div><ArrowRight size={17}/><div><span>ARRIVAL</span><strong>{selectedAtc.Arrival||"—"}</strong></div></div><div className="atc-info"><span>FEATURED AIRPORTS</span><strong>{selectedAtc.FeaturedAirports||"No featured airports listed"}</strong></div>{selectedAtc.Notes&&<div className="atc-notes">{selectedAtc.Notes}</div>}<div className="schedule-badge"><Check size={14}/> Schedule published</div></>:<div className="empty-state"><MapPin size={22}/><strong>No ATC schedule listed</strong><span>The live API returned no record for this date.</span></div>}</div>}
-     <div className="detail-foot"><span>{lastUpdated?"Updated "+lastUpdated:"Awaiting request"}</span><button onClick={()=>setSelected(dateKey(new Date(selected+"T12:00:00")))}><RefreshCw size={13}/> Refresh date</button></div>
+     <div className="detail-foot"><span>{lastUpdated?"Updated "+lastUpdated:"Awaiting request"}</span><button onClick={()=>setRefreshCounter(value=>value+1)}><RefreshCw size={13}/> Refresh date</button></div>
     </aside></div>
    </>}
    {error&&<div className="error-banner" role="alert">{error}</div>}
